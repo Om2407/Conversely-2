@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: task_manager_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: task_manager
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mongodb:
+    image: mongo:7-jammy
+    container_name: task_manager_mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: task_manager_redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+
+  api:
+    build: .
+    container_name: task_manager_api
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      JWT_SECRET: supersecretjwtkey_change_in_production_please
+      JWT_EXPIRES_IN: 7d
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_DATABASE: task_manager
+      PG_USER: postgres
+      PG_PASSWORD: postgres123
+      MONGO_URI: mongodb://mongodb:27017/task_manager
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ANALYTICS_WEBHOOK_URL: https://webhook.site/YOUR_UNIQUE_ID
+      REMINDER_WEBHOOK_URL: https://webhook.site/YOUR_UNIQUE_ID
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
